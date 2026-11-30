@@ -527,6 +527,15 @@
 
       <div class="form-grid">
 
+        <div class="form-group full">
+          <label>Your Name</label>
+          <select id="broker">
+            <option value="">Select your name…</option>
+            <option>Sean</option><option>Ryan</option><option>Allen</option><option>Tyler</option>
+            <option>Walker</option><option>Lawson</option><option>Russell</option><option>Dade</option>
+          </select>
+        </div>
+
         <div class="form-group">
           <label>Prospect Type</label>
           <select id="prospectType">
@@ -659,6 +668,8 @@
     }
 
     // START CALL
+    try { document.getElementById('broker').value = localStorage.getItem('cre_broker_name') || ''; } catch (e) {}
+
     async function startCall() {
       const btn = document.getElementById('startBtn');
       btn.disabled = true;
@@ -669,8 +680,16 @@
         difficulty: state.selectedDifficulty,
         role: document.getElementById('role').value,
         market: document.getElementById('market').value,
-        repName: 'the rep'
+        repName: 'the rep',
+        broker: document.getElementById('broker').value
       };
+      if (!state.config.broker) {
+        alert('Please select your name first.');
+        btn.disabled = false;
+        btn.textContent = 'Start Call';
+        return;
+      }
+      try { localStorage.setItem('cre_broker_name', state.config.broker); } catch (e) {}
 
       try {
         const res = await fetch('/start-call', {

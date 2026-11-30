@@ -329,7 +329,11 @@
       <div class="form-grid">
         <div class="form-group">
           <label for="brokerName">Your name</label>
-          <input type="text" id="brokerName" placeholder="e.g. Jordan">
+          <select id="brokerName">
+            <option value="">Select your name…</option>
+            <option>Sean</option><option>Ryan</option><option>Allen</option><option>Tyler</option>
+            <option>Walker</option><option>Lawson</option><option>Russell</option><option>Dade</option>
+          </select>
         </div>
         <div class="form-group full">
           <label for="notes">Anything the coach should know? <em>e.g. "Owner hung up early" or "I want feedback on my BOV ask"</em></label>
@@ -531,6 +535,7 @@
     async function submitReview() {
       showError('');
       const brokerName = $('brokerName').value.trim();
+      if (!brokerName) { showError('Please select your name.'); return; }
       try { localStorage.setItem('cre_broker_name', brokerName); } catch (e) {}
       lastMeta = {
         transcript: $('transcript').value,

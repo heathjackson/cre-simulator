@@ -6,6 +6,7 @@ require('dotenv').config({ override: true });
 const express = require('express');
 const path = require('path');
 const zlib = require('zlib');
+const fs = require('fs');
 const Anthropic = require('@anthropic-ai/sdk');
 
 const app = express();
@@ -226,12 +227,77 @@ ${slangLine}${earlyHangupLine}
   };
 }
 
+// ── Usage tracking ───────────────────────────────────────────────────
+// One line of JSON per action, appended to a file. Point DATA_DIR at a
+// Railway volume mount so the history survives deploys.
+const BROKERS = ['Sean', 'Ryan', 'Allen', 'Tyler', 'Walker', 'Lawson', 'Russell', 'Dade'];
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const USAGE_FILE = path.join(DATA_DIR, 'usage.jsonl');
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+function logUsage(broker, action, detail) {
+  if (!BROKERS.includes(broker)) return;
+  const row = { time: new Date().toISOString(), broker, action, detail: detail || '' };
+  fs.appendFile(USAGE_FILE, JSON.stringify(row) + '\n', err => {
+    if (err) console.error('Usage log error:', err.message);
+  });
+}
+
+function readUsage() {
+  try {
+    return fs.readFileSync(USAGE_FILE, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
+  } catch (e) {
+    return [];
+  }
+}
+
+const ACTION_LABELS = { practice_call: 'Practice call', debrief: 'Practice debrief', call_review: 'Call review' };
+
+app.get('/brokers', (req, res) => res.json(BROKERS));
+
+app.get('/usage.csv', (req, res) => {
+  const esc = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const lines = ['Date,Time (UTC),Broker,Action,Detail'];
+  for (const r of readUsage()) {
+    lines.push([r.time.slice(0, 10), r.time.slice(11, 19), r.broker, ACTION_LABELS[r.action] || r.action, r.detail].map(esc).join(','));
+  }
+  res.set({
+    'Content-Type': 'text/csv; charset=utf-8',
+    'Content-Disposition': 'attachment; filename="broker-usage.csv"'
+  });
+  res.send('\ufeff' + lines.join('\r\n') + '\r\n');
+});
+
+app.get('/usage', (req, res) => {
+  const rows = readUsage();
+  const stats = Object.fromEntries(BROKERS.map(b => [b, { practice_call: 0, debrief: 0, call_review: 0, last: '' }]));
+  for (const r of rows) {
+    const s = stats[r.broker];
+    if (!s) continue;
+    if (s[r.action] !== undefined) s[r.action]++;
+    if (r.time > s.last) s.last = r.time;
+  }
+  const active = BROKERS.filter(b => stats[b].last).length;
+  const body = BROKERS.map(b => {
+    const s = stats[b];
+    return `<tr><td>${b}</td><td>${s.practice_call}</td><td>${s.debrief}</td><td>${s.call_review}</td><td>${s.practice_call + s.call_review}</td><td>${s.last ? s.last.slice(0, 10) : '—'}</td></tr>`;
+  }).join('');
+  res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Broker usage</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#222}
+table{border-collapse:collapse;width:100%}th,td{padding:.55rem .7rem;border-bottom:1px solid #ddd;text-align:left}
+th{background:#f4f5f7}a.btn{display:inline-block;margin-top:1rem;padding:.6rem 1rem;background:#2b4de0;color:#fff;border-radius:6px;text-decoration:none}</style></head>
+<body><h1>Broker usage</h1><p>${active} of ${BROKERS.length} brokers have used the tool. ${rows.length} actions recorded${rows.length ? ' since ' + rows[0].time.slice(0, 10) : ''}.</p>
+<table><tr><th>Broker</th><th>Practice calls</th><th>Debriefs</th><th>Call reviews</th><th>Total calls</th><th>Last active</th></tr>${body}</table>
+<a class="btn" href="/usage.csv">Download CSV</a></body></html>`);
+});
+
 app.post('/start-call', (req, res) => {
   const { prospectType, difficulty, role, market } = req.body;
   if (!prospectType || !difficulty || !role || !market) {
     return res.status(400).json({ error: 'Missing required config fields' });
   }
   const { systemPrompt, prospectName, prospectTitle } = buildSystemPrompt({ prospectType, difficulty, role, market });
+  logUsage(req.body.broker, 'practice_call', `${prospectType} / ${difficulty} / ${role} / ${market}`);
   res.json({ systemPrompt, prospectName, prospectTitle });
 });
 
@@ -268,6 +334,7 @@ app.post('/debrief', async (req, res) => {
   if (!messages || !config) {
     return res.status(400).json({ error: 'Missing messages or config' });
   }
+  logUsage(config.broker, 'debrief', `${config.prospectType || ''} / ${config.difficulty || ''}`);
 
   const transcript = messages
     .map(m => `${m.role === 'user' ? 'REP' : 'PROSPECT'}: ${m.content}`)
@@ -401,6 +468,7 @@ app.post('/review-call', async (req, res) => {
   }
 
   const broker = (brokerName || '').trim() || 'the broker';
+  logUsage(broker, 'call_review');
   const context = [
     `- Broker: ${broker}`,
     notes ? `- Broker's notes about this call: ${String(notes).slice(0, 1500)}` : null
