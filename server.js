@@ -230,7 +230,7 @@ ${slangLine}${earlyHangupLine}
 // ── Usage tracking ───────────────────────────────────────────────────
 // One line of JSON per action, appended to a file. Point DATA_DIR at a
 // Railway volume mount so the history survives deploys.
-const BROKERS = ['Sean', 'Ryan', 'Allen', 'Tyler', 'Walker', 'Lawson', 'Russell', 'Dade'];
+const BROKERS = ['Sean', 'Ryan', 'Allen', 'Tyler', 'Walker', 'Lawson', 'Russell', 'Dade', 'Sam'];
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const USAGE_FILE = path.join(DATA_DIR, 'usage.jsonl');
 fs.mkdirSync(DATA_DIR, { recursive: true });
