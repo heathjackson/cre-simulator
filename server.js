@@ -230,7 +230,7 @@ ${slangLine}${earlyHangupLine}
 // ── Usage tracking ───────────────────────────────────────────────────
 // One line of JSON per action, appended to a file. Point DATA_DIR at a
 // Railway volume mount so the history survives deploys.
-const BROKERS = ['Sean', 'Ryan', 'Allen', 'Tyler', 'Walker', 'Lawson', 'Russell', 'Dade', 'Sam'];
+const BROKERS = ['Sean', 'Ryan', 'Allen', 'Tyler', 'Walker', 'Lawson', 'Russell', 'Dade', 'Sam', 'Other'];
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const USAGE_FILE = path.join(DATA_DIR, 'usage.jsonl');
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -467,17 +467,18 @@ app.post('/review-call', async (req, res) => {
     return res.status(400).json({ error: 'That transcript is very long (over ~2 hours of talk). Trim it to a single call and try again.' });
   }
 
-  const broker = (brokerName || '').trim() || 'the broker';
+  const broker = (brokerName || '').trim();
+  const brokerLabel = (!broker || broker === 'Other') ? 'the broker' : broker;
   logUsage(broker, 'call_review');
   const context = [
-    `- Broker: ${broker}`,
+    `- Broker: ${brokerLabel}`,
     notes ? `- Broker's notes about this call: ${String(notes).slice(0, 1500)}` : null
   ].filter(Boolean).join('\n');
 
   const now = new Date();
   const today = `${now.toLocaleDateString('en-US', { weekday: 'long' })}, ${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-  const reviewPrompt = `You are a senior commercial real estate sales coach at Ackerman & Co. reviewing the transcript of a REAL phone call that ${broker} made to a property owner. This is not a practice call — it is the broker's actual work, so be honest, specific, and constructive, like a respected manager doing a call review.
+  const reviewPrompt = `You are a senior commercial real estate sales coach at Ackerman & Co. reviewing the transcript of a REAL phone call that ${brokerLabel} made to a property owner. This is not a practice call — it is the broker's actual work, so be honest, specific, and constructive, like a respected manager doing a call review.
 
 CALL CONTEXT (provided by the broker):
 ${context}
