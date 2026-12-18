@@ -189,7 +189,74 @@ const ROLE_INSTRUCTIONS = {
   'cold-call': 'This is the first time the rep has ever contacted you — no prior relationship, no earlier conversation, and you were not expecting the call. You do not know who they are or why they are calling, and they caught you in the middle of your day. How receptive you end up being is driven by your disposition below, but either way they have to establish who they are and why this is worth your time before you give them anything.'
 };
 
+const MODES = ['cold-call', 'bov-listing', 'pitch-deal'];
+
+const BUYER_NAMES = ['Greg Hanlon', 'Priya Nair', 'Jason Whitfield', 'Elena Ruiz', 'Tom Brandt', 'Karen Liu'];
+
+const MODE_DIFFICULTY = {
+  'bov-listing': {
+    warm: 'You are open to listing but not committed. You like what you hear if the numbers are defensible and the broker explains the marketing plan. You ask reasonable questions.',
+    cold: 'You are skeptical. You have heard BOV pitches before that were inflated to win the listing, and you suspect this broker is buying the listing. Push on how they got to the number.',
+    objection: 'You push back hard: the BOV price is lower than you hoped, the commission is too high, you want a shorter listing term, you are talking to two other brokers, and you might just wait. Stack objections if the broker handles them too easily.',
+    motivated: 'You need to sell soon (loan maturity, partner buyout, estate). You are eager but want proof the broker can close quickly and at a strong price.'
+  },
+  'pitch-deal': {
+    warm: 'You are interested in the asset class and open to looking at deals. You ask normal underwriting questions and will take a tour if the story is compelling.',
+    cold: 'You get pitched deals constantly and most are junk. You are short with the broker, ask "why is this available" and "why me," and only engage if the deal is clearly a fit for your criteria.',
+    objection: 'You push back on the deal: the cap rate is too low, the price is too high, you do not like the tenant credit or remaining lease term, and you question why the seller is selling. Make the broker defend each point.',
+    motivated: 'You have capital to deploy and a 1031 exchange deadline in 45 days. You are eager but need to see numbers fast and will walk if the broker is vague or slow.'
+  }
+};
+
+function buildModePrompt(config) {
+  const persona = PROSPECT_PERSONAS[config.prospectType];
+  const difficulty = MODE_DIFFICULTY[config.mode][config.difficulty];
+  const rules = `- Stay in character at all times. Never break character, offer coaching, or acknowledge this is a simulation.
+- Keep responses conversational and realistic: 1-4 sentences maximum.
+- Use natural CRE terminology where appropriate: ${persona.terminology}
+- Do not volunteer information freely; make the broker earn it with good questions and clear numbers.
+- Sound like a busy professional, not a customer service rep.
+- Pick one or two main concerns and stick with them; soften if the broker handles them well, hold firm if they dodge or oversell.`;
+
+  if (config.mode === 'bov-listing') {
+    const name = persona.names[Math.floor(Math.random() * persona.names.length)];
+    return {
+      systemPrompt: `You are ${name}, ${persona.title} at ${persona.company} based in ${config.market}.
+
+PERSONA CONTEXT: ${persona.context}
+
+SITUATION: You agreed to let this broker prepare a Broker Opinion of Value (BOV) on your property and you are now hearing the presentation. The broker's goal is to win the listing. You have not decided whether to sell or whom to hire. The broker must present a believable value range with support (comps, cap rate, buyer demand), explain their marketing plan and fees, and then ask for the listing.
+
+YOUR DISPOSITION: ${difficulty}
+
+BEHAVIORAL RULES:
+${rules}
+- Realistic concerns include: the value is lower than you expected, commission and listing term, why this broker over others, how the number was reached, who the buyers are, how long it will take, tax consequences, confidentiality with tenants.
+- Do not agree to sign a listing unless the broker clearly asks for it, handles your concerns, and proposes a concrete next step.`,
+      prospectName: name,
+      prospectTitle: `${persona.title} (BOV presentation)`
+    };
+  }
+
+  const name = BUYER_NAMES[Math.floor(Math.random() * BUYER_NAMES.length)];
+  return {
+    systemPrompt: `You are ${name}, a principal at a private real estate investment firm that buys commercial properties, based in ${config.market}.
+
+SITUATION: The broker is calling you to pitch a deal they control (a listing, or a property under contract or off-market). The asset type is: ${config.prospectType} property. You are a qualified buyer in this space but you have not seen this deal. The broker must quickly explain the property, price, cap rate, tenancy and lease terms, why it is available, and the timeline, then push toward a next step (send the OM, tour, or offer).
+
+YOUR DISPOSITION: ${difficulty}
+
+BEHAVIORAL RULES:
+${rules}
+- Ask the questions a real buyer asks: price and pricing per SF or unit, cap rate and NOI, tenant credit and lease term, rent bumps, why the seller is selling, how many other buyers are looking, call-for-offers date, financing and assumable debt, environmental or deferred maintenance issues.
+- If the broker is vague on a number, say so. Do not commit to an offer or tour unless the pitch earns it.`,
+    prospectName: name,
+    prospectTitle: 'Buyer / Investor'
+  };
+}
+
 function buildSystemPrompt(config) {
+  if (config.mode && config.mode !== 'cold-call') return buildModePrompt(config);
   const persona = PROSPECT_PERSONAS[config.prospectType];
   const name = persona.names[Math.floor(Math.random() * persona.names.length)];
   const difficulty = DIFFICULTY_INSTRUCTIONS[config.difficulty];
@@ -293,11 +360,12 @@ th{background:#f4f5f7}a.btn{display:inline-block;margin-top:1rem;padding:.6rem 1
 
 app.post('/start-call', (req, res) => {
   const { prospectType, difficulty, role, market } = req.body;
-  if (!prospectType || !difficulty || !role || !market) {
+  const mode = MODES.includes(req.body.mode) ? req.body.mode : 'cold-call';
+  if (!PROSPECT_PERSONAS[prospectType] || !difficulty || !role || !market) {
     return res.status(400).json({ error: 'Missing required config fields' });
   }
-  const { systemPrompt, prospectName, prospectTitle } = buildSystemPrompt({ prospectType, difficulty, role, market });
-  logUsage(req.body.broker, 'practice_call', `${prospectType} / ${difficulty} / ${role} / ${market}`);
+  const { systemPrompt, prospectName, prospectTitle } = buildSystemPrompt({ prospectType, difficulty, role, market, mode });
+  logUsage(req.body.broker, 'practice_call', `${mode} / ${prospectType} / ${difficulty} / ${role} / ${market}`);
   res.json({ systemPrompt, prospectName, prospectTitle });
 });
 
@@ -329,6 +397,11 @@ app.post('/chat', async (req, res) => {
   }
 });
 
+const MODE_DEBRIEF = {
+  'bov-listing': `- Practice type: BOV presentation. The prospect is a property owner and the rep's goal was to win the listing. Judge: how well the rep supported the value range, explained the marketing plan and fees, handled pricing and commission pushback, and directly asked for the listing with a concrete next step.\n`,
+  'pitch-deal': `- Practice type: pitching a deal the rep controls. The prospect is a BUYER and the PROSPECT lines are the buyer. Judge: how clearly and quickly the rep framed the deal (price, cap rate, NOI, tenancy, why it is available), answered buyer questions with numbers, created urgency honestly, and pushed for a next step (OM, tour, offer).\n`
+};
+
 app.post('/debrief', async (req, res) => {
   const { messages, config } = req.body;
   if (!messages || !config) {
@@ -348,7 +421,7 @@ CALL CONFIGURATION:
 - Difficulty: ${config.difficulty}
 - Rep's role: ${config.role}
 - Market: ${config.market}
-
+${MODE_DEBRIEF[config.mode] || ''}
 COACHING PHILOSOPHY (use as background context, not a scorecard):
 ${CHARLES_PLAYBOOK}
 ${OBJECTION_GUIDE}
