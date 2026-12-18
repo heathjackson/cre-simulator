@@ -365,8 +365,11 @@ Provide a coaching debrief in this exact JSON format. Address ${config.repName |
   "strengths": ["<specific strength with example from the call>", "<specific strength with example from the call>"],
   "improvements": ["<practical, encouraging suggestion with a moment from the call>", "<practical, encouraging suggestion with a moment from the call>"],
   "technique": "<one concrete tip they can try on their next call — give the actual words or approach they could use>",
+  "tone": [{ "said": "<verbatim filler/slang/casual phrase from the REP>", "tryInstead": "<more professional wording>" }],
   "grade": "<A, B, C, D, or F — single letter only, no plus or minus>"
 }
+
+PROFESSIONAL TONE: Also listen for moments the rep sounds like a college kid instead of a seasoned commercial broker: filler words (um, uh, like, you know, kinda, sorta), casual contractions or slang ("ya", "yeah" as a greeting, "gonna", "wanna", "cool", "awesome", "no worries", "totally", "dude", "stuff", "super"), upspeak or hedging ("I was just wondering if maybe...", "sorry to bother you"). Quote each one verbatim and give a more polished replacement. If the rep sounded professional throughout, return an empty "tone" array and do not invent examples.
 
 Be specific to what was actually said. Do not be generic.`;
 
@@ -529,6 +532,7 @@ VOICE: All coaching text (overallSummary, scorecard notes, strengths, improvemen
   "ownerIntel": ["<useful fact learned about the owner or property: hold period, loan, lease term, other properties, motivations, timing>"],
   "nextSteps": ["<concrete follow-up action with THIS owner, e.g. 'Send BOV by Friday', 'Call back in 6 months re: loan maturity'>"],
   "technique": "<one concrete thing to practice on the next call, with the actual words>",
+  "tone": [{ "said": "<verbatim filler/slang/casual phrase from the broker>", "tryInstead": "<more professional wording>" }],
   "rethink": {
     "property": [
       { "label": "<e.g. 'Address', 'Property type', 'Size', 'Units / SF', 'Year built', 'Occupancy', 'Tenants / lease terms', 'Ownership', 'Hold period', 'Debt / loan', 'Recent capex', 'Owner's value expectation', 'Other properties owned'>", "value": "<what was actually said on the call>" }
@@ -549,6 +553,8 @@ RETHINK SECTION RULES:
 - Today's date is ${today}. Assume the call happened today unless the transcript or notes say otherwise.
 - "property" lists ONLY facts actually stated on the call (or in the broker's notes). Never guess or fill in blanks. Use only the labels that apply. Use an empty array if nothing about the property was learned.
 - "nextTask" is the single most important follow-up to log in Rethink. Base the due date on what the owner said (e.g. "call me after the holidays", "loan matures next spring"). If nothing specific was said, use normal cadence: 1-2 business days to send promised material, about 2 weeks after a warm conversation, about 3 months after a polite "not now", about 6 months after a firm "not interested". For a voicemail or gatekeeper, retry in 3-5 business days. Never pick a weekend.
+
+PROFESSIONAL TONE: Also listen for moments the broker sounds like a college kid instead of a seasoned commercial broker: filler words (um, uh, like, you know, kinda, sorta), casual contractions or slang ("ya", "yeah" as a greeting, "gonna", "wanna", "cool", "awesome", "no worries", "totally", "dude", "stuff", "super"), upspeak or hedging ("I was just wondering if maybe...", "sorry to bother you"). Quote each one verbatim and give a more polished replacement. If the broker sounded professional throughout, return an empty "tone" array and do not invent examples.
 
 Score every scorecard category 1-5; never leave one blank. The five scores are added together for an overall score out of 25, so score each one honestly on its own. If no clear objection came up, score Objection Handling on how you handled any hesitation, brush-off, or short answers (for a voicemail, on how well the message gave a reason to call back).
 

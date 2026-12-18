@@ -1077,6 +1077,16 @@
             </div>`).join('')}
         </div>
 
+        ${(d.tone || []).length ? `
+        <div class="debrief-section">
+          <h3>Sounding Professional</h3>
+          ${d.tone.map(t => `
+            <div class="debrief-item improve">
+              <span class="icon">△</span>
+              <span>You said "${escapeHtml(t.said)}" — try: ${escapeHtml(t.tryInstead)}</span>
+            </div>`).join('')}
+        </div>` : ''}
+
         <div class="debrief-section">
           <h3>Technique to Use Next Time</h3>
           <div class="debrief-item technique">
