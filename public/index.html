@@ -546,14 +546,14 @@
         </div>
 
         <div class="form-group">
-          <label id="prospectTypeLabel">Prospect Type</label>
+          <label id="prospectTypeLabel">Property Type</label>
           <select id="prospectType">
-            <option value="retail">Retail Owner</option>
-            <option value="auto">Auto Owner (Gas, Car Wash, Lube)</option>
-            <option value="qsr">QSR Owner (Quick Service Restaurant)</option>
-            <option value="industrial">Industrial Owner (Warehouse / Distribution)</option>
-            <option value="early-childhood">Early Childhood Owner (Daycare / Preschool)</option>
-            <option value="medical">Medical Owner (Medical Office / Outpatient)</option>
+            <option value="retail">Retail</option>
+            <option value="auto">Auto (Gas, Car Wash, Lube)</option>
+            <option value="qsr">QSR (Quick Service Restaurant)</option>
+            <option value="industrial">Industrial (Warehouse / Distribution)</option>
+            <option value="early-childhood">Early Childhood (Daycare / Preschool)</option>
+            <option value="medical">Medical (Medical Office / Outpatient)</option>
           </select>
         </div>
 
@@ -682,7 +682,7 @@
     function onModeChange() {
       const m = document.getElementById('mode').value;
       document.getElementById('roleGroup').style.display = m === 'cold-call' ? '' : 'none';
-      document.getElementById('prospectTypeLabel').textContent = m === 'pitch-deal' ? 'Property Type You\'re Pitching' : 'Prospect Type';
+      document.getElementById('prospectTypeLabel').textContent = m === 'pitch-deal' ? 'Property Type You\'re Pitching' : 'Property Type';
     }
 
     async function startCall() {
