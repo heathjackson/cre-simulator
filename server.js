@@ -397,6 +397,13 @@ app.post('/chat', async (req, res) => {
   }
 });
 
+const ROLE_LABELS = {
+  'follow-up': 'follow-up call',
+  'cold-call': 'first cold call',
+  'bov-listing': 'presenting a BOV to win the listing',
+  'pitch-deal': 'pitching a deal they control to a buyer'
+};
+
 const MODE_DEBRIEF = {
   'bov-listing': `- Practice type: BOV presentation. The prospect is a property owner and the rep's goal was to win the listing. Judge: how well the rep supported the value range, explained the marketing plan and fees, handled pricing and commission pushback, and directly asked for the listing with a concrete next step.\n`,
   'pitch-deal': `- Practice type: pitching a deal the rep controls. The prospect is a BUYER and the PROSPECT lines are the buyer. Judge: how clearly and quickly the rep framed the deal (price, cap rate, NOI, tenancy, why it is available), answered buyer questions with numbers, created urgency honestly, and pushed for a next step (OM, tour, offer).\n`
@@ -419,7 +426,7 @@ CALL CONFIGURATION:
 - Rep: ${config.repName || 'the rep'}
 - Prospect type: ${config.prospectType}
 - Difficulty: ${config.difficulty}
-- Rep's role: ${config.role}
+- Rep's role: ${ROLE_LABELS[config.role] || config.role}
 - Market: ${config.market}
 ${MODE_DEBRIEF[config.mode] || ''}
 COACHING PHILOSOPHY (use as background context, not a scorecard):

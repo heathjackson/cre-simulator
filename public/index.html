@@ -694,7 +694,7 @@
         prospectType: document.getElementById('prospectType').value,
         mode: document.getElementById('mode').value,
         difficulty: state.selectedDifficulty,
-        role: document.getElementById('role').value,
+        role: document.getElementById('mode').value === 'cold-call' ? document.getElementById('role').value : document.getElementById('mode').value,
         market: document.getElementById('market').value,
         repName: 'the rep',
         broker: document.getElementById('broker').value
