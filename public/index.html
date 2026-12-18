@@ -532,23 +532,32 @@
           <select id="broker">
             <option value="">Select your name…</option>
             <option>Sean</option><option>Ryan</option><option>Allen</option><option>Tyler</option>
-            <option>Walker</option><option>Lawson</option><option>Russell</option><option>Dade</option>
+            <option>Walker</option><option>Lawson</option><option>Russell</option><option>Dade</option><option>Sam</option><option>Other</option>
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <label>Practice Type</label>
+          <select id="mode" onchange="onModeChange()">
+            <option value="cold-call">Cold / follow-up call to an owner</option>
+            <option value="bov-listing">Present a BOV and win the listing</option>
+            <option value="pitch-deal">Pitch a deal I control to a buyer</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label>Prospect Type</label>
+          <label id="prospectTypeLabel">Property Type</label>
           <select id="prospectType">
-            <option value="retail">Retail Owner</option>
-            <option value="auto">Auto Owner (Gas, Car Wash, Lube)</option>
-            <option value="qsr">QSR Owner (Quick Service Restaurant)</option>
-            <option value="industrial">Industrial Owner (Warehouse / Distribution)</option>
-            <option value="early-childhood">Early Childhood Owner (Daycare / Preschool)</option>
-            <option value="medical">Medical Owner (Medical Office / Outpatient)</option>
+            <option value="retail">Retail</option>
+            <option value="auto">Auto (Gas, Car Wash, Lube)</option>
+            <option value="qsr">QSR (Quick Service Restaurant)</option>
+            <option value="industrial">Industrial (Warehouse / Distribution)</option>
+            <option value="early-childhood">Early Childhood (Daycare / Preschool)</option>
+            <option value="medical">Medical (Medical Office / Outpatient)</option>
           </select>
         </div>
 
-        <div class="form-group">
+        <div class="form-group" id="roleGroup">
           <label>Your Role</label>
           <select id="role">
             <option value="follow-up">Follow-Up Call</option>
@@ -670,6 +679,12 @@
     // START CALL
     try { document.getElementById('broker').value = localStorage.getItem('cre_broker_name') || ''; } catch (e) {}
 
+    function onModeChange() {
+      const m = document.getElementById('mode').value;
+      document.getElementById('roleGroup').style.display = m === 'cold-call' ? '' : 'none';
+      document.getElementById('prospectTypeLabel').textContent = m === 'pitch-deal' ? 'Property Type You\'re Pitching' : 'Property Type';
+    }
+
     async function startCall() {
       const btn = document.getElementById('startBtn');
       btn.disabled = true;
@@ -677,6 +692,7 @@
 
       state.config = {
         prospectType: document.getElementById('prospectType').value,
+        mode: document.getElementById('mode').value,
         difficulty: state.selectedDifficulty,
         role: document.getElementById('role').value,
         market: document.getElementById('market').value,
@@ -716,7 +732,12 @@
         startTimer();
 
         // Prospect picks up the phone with a brief opener
-        await getProspectResponse('[The rep has just dialed. You picked up the phone.]');
+        const openers = {
+          'cold-call': '[The rep has just dialed. You picked up the phone.]',
+          'bov-listing': '[The rep is starting the BOV presentation you agreed to hear. Greet them and let them begin.]',
+          'pitch-deal': '[The rep has just called you about a deal. You picked up the phone.]'
+        };
+        await getProspectResponse(openers[state.config.mode] || openers['cold-call']);
 
       } catch (err) {
         alert('Failed to start call: ' + err.message);
@@ -1076,6 +1097,16 @@
               <span>${escapeHtml(i)}</span>
             </div>`).join('')}
         </div>
+
+        ${(d.tone || []).length ? `
+        <div class="debrief-section">
+          <h3>Sounding Professional</h3>
+          ${d.tone.map(t => `
+            <div class="debrief-item improve">
+              <span class="icon">△</span>
+              <span>You said "${escapeHtml(t.said)}" — try: ${escapeHtml(t.tryInstead)}</span>
+            </div>`).join('')}
+        </div>` : ''}
 
         <div class="debrief-section">
           <h3>Technique to Use Next Time</h3>

@@ -332,7 +332,7 @@
           <select id="brokerName">
             <option value="">Select your name…</option>
             <option>Sean</option><option>Ryan</option><option>Allen</option><option>Tyler</option>
-            <option>Walker</option><option>Lawson</option><option>Russell</option><option>Dade</option>
+            <option>Walker</option><option>Lawson</option><option>Russell</option><option>Dade</option><option>Sam</option><option>Other</option>
           </select>
         </div>
         <div class="form-group full">
@@ -662,6 +662,9 @@
           ${steps.length ? `<div><h3>Recommended next steps</h3>${ul(steps)}</div>` : ''}
         </div>` : ''}
 
+        ${Array.isArray(d.tone) && d.tone.length ? `<div class="r-section"><h3>Sounding professional</h3>${d.tone.map(t => `
+          <div class="item improve"><span class="icon">△</span><div class="body">You said "${escapeHtml(t.said)}" — try: ${escapeHtml(t.tryInstead)}</div></div>`).join('')}</div>` : ''}
+
         ${d.technique ? `<div class="r-section"><h3>Practice this on your next call</h3>
           <div class="item technique"><span class="icon">→</span><div class="body">${escapeHtml(d.technique)}</div></div></div>` : ''}
 
@@ -771,6 +774,7 @@
       if (list(d.missedOpportunities).length) { L.push('', 'MISSED OPPORTUNITIES'); list(d.missedOpportunities).forEach(x => L.push('- ' + x)); }
       if (list(d.ownerIntel).length) { L.push('', 'OWNER INTEL'); list(d.ownerIntel).forEach(x => L.push('- ' + x)); }
       if (list(d.nextSteps).length) { L.push('', 'NEXT STEPS'); list(d.nextSteps).forEach(x => L.push('- ' + x)); }
+      if (list(d.tone).length) { L.push('', 'SOUNDING PROFESSIONAL'); list(d.tone).forEach(t => L.push(`- "${t.said}" -> ${t.tryInstead}`)); }
       if (d.technique) L.push('', 'PRACTICE NEXT CALL', d.technique);
       if (d.rethink) L.push('', '— RETHINK NOTE —', rethinkNoteText(d));
       return L.join('\n');
