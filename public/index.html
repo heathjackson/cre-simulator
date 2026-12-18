@@ -600,7 +600,7 @@
 
       </div>
 
-      <button class="start-btn" id="startBtn" onclick="startCall()">Start Call</button>
+      <button class="start-btn" id="startBtn" onclick="startCall()">Start Session</button>
     </div>
   </div>
 
@@ -622,7 +622,7 @@
     <div class="status-bar" id="statusBar"></div>
 
     <div class="call-controls">
-      <button class="end-btn" onclick="endCall()">End Call</button>
+      <button class="end-btn" onclick="endCall()">End Session</button>
       <div class="mic-wrap">
         <button class="mic-btn" id="micBtn"
           onmousedown="startListening()" onmouseup="stopListening()"
@@ -702,7 +702,7 @@
       if (!state.config.broker) {
         alert('Please select your name first.');
         btn.disabled = false;
-        btn.textContent = 'Start Call';
+        btn.textContent = 'Start Session';
         return;
       }
       try { localStorage.setItem('cre_broker_name', state.config.broker); } catch (e) {}
@@ -742,7 +742,7 @@
       } catch (err) {
         alert('Failed to start call: ' + err.message);
         btn.disabled = false;
-        btn.textContent = 'Start Call';
+        btn.textContent = 'Start Session';
       }
     }
 
@@ -1066,7 +1066,7 @@
 
       document.getElementById('debriefContent').innerHTML = `
         <div class="debrief-header">
-          <h2>Call Debrief</h2>
+          <h2>Session Debrief</h2>
           <div class="grade-badge ${gradeClass}">${d.grade || '—'}</div>
         </div>
 
@@ -1116,7 +1116,7 @@
           </div>
         </div>
 
-        <button class="new-call-btn" onclick="resetToSetup()">Start New Call</button>
+        <button class="new-call-btn" onclick="resetToSetup()">Start New Session</button>
       `;
 
       // Animate score bar
@@ -1141,7 +1141,7 @@
       state.isSpeaking = false;
       state.isListening = false;
       document.getElementById('startBtn').disabled = false;
-      document.getElementById('startBtn').textContent = 'Start Call';
+      document.getElementById('startBtn').textContent = 'Start Session';
       showScreen('setup');
     }
 
